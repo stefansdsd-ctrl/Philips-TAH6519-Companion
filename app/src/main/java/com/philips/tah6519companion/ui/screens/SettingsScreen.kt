@@ -51,8 +51,8 @@ fun SettingsScreen() {
         }
 
         Spacer(Modifier.height(24.dp))
-        Text("EQ-instellingen worden bewaard in Equalizer-scherm.", style = MaterialTheme.typography.bodySmall)
+        Text("EQ-instellingen worden direct toegepast en bewaard.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Text("Versie 1.9.0", style = MaterialTheme.typography.bodySmall)
+        Text("Versie 2.2.0", style = MaterialTheme.typography.bodySmall)
     }
 }

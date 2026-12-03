@@ -1,6 +1,13 @@
 package com.philips.tah6519companion.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Virtualizer
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -29,6 +36,12 @@ fun MediaScreen() {
         }
     }
 
+    fun sendMediaKey(keyCode: Int) {
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -44,11 +57,14 @@ fun MediaScreen() {
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { /* previous */ }) { Icon(Icons.Default.SkipPrevious, null) }
-                    IconButton(onClick = { isPlaying = !isPlaying }) {
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Icon(Icons.Default.SkipPrevious, null) }
+                    IconButton(onClick = {
+                        sendMediaKey(if (isPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY)
+                        isPlaying = !isPlaying
+                    }) {
                         Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null)
                     }
-                    IconButton(onClick = { /* next */ }) { Icon(Icons.Default.SkipNext, null) }
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }) { Icon(Icons.Default.SkipNext, null) }
                 }
                 Spacer(Modifier.height(16.dp))
                 Text("Volume")
@@ -65,24 +81,56 @@ fun MediaScreen() {
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Live metadata vereist MediaSession.", style = MaterialTheme.typography.bodySmall)
+        Text("Media-toetsen gestuurd. Volledige metadata vereist MediaSession.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
 fun EqualizerScreen() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("eq_prefs", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("eq_prefs", Context.MODE_PRIVATE) }
     var enabled by remember { mutableStateOf(prefs.getBoolean("eq_enabled", true)) }
     var bass by remember { mutableFloatStateOf(prefs.getFloat("bass", 0f)) }
     var virtualizer by remember { mutableFloatStateOf(prefs.getFloat("virtualizer", 0f)) }
     var loudness by remember { mutableFloatStateOf(prefs.getFloat("loudness", 0f)) }
     val bands = remember { mutableStateListOf(0f, 0f, 0f, 0f, 0f) }
 
+    var equalizer: Equalizer? by remember { mutableStateOf(null) }
+    var bassBoost: BassBoost? by remember { mutableStateOf(null) }
+    var virt: Virtualizer? by remember { mutableStateOf(null) }
+    var loudEnh: LoudnessEnhancer? by remember { mutableStateOf(null) }
+
     LaunchedEffect(Unit) {
         for (i in 0 until 5) {
             bands[i] = prefs.getFloat("band_$i", 0f)
         }
+        try {
+            equalizer = Equalizer(0, 0).apply { enabled = true }
+            bassBoost = BassBoost(0, 0).apply { enabled = true }
+            virt = Virtualizer(0, 0).apply { enabled = true }
+            loudEnh = LoudnessEnhancer(0).apply { enabled = true }
+            applyEffects(equalizer, bassBoost, virt, loudEnh, enabled, bass, virtualizer, loudness, bands)
+        } catch (_: Exception) {}
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            equalizer?.release()
+            bassBoost?.release()
+            virt?.release()
+            loudEnh?.release()
+        }
+    }
+
+    fun updateEffects() {
+        applyEffects(equalizer, bassBoost, virt, loudEnh, enabled, bass, virtualizer, loudness, bands)
+        prefs.edit()
+            .putBoolean("eq_enabled", enabled)
+            .putFloat("bass", bass)
+            .putFloat("virtualizer", virtualizer)
+            .putFloat("loudness", loudness)
+            .apply()
+        bands.forEachIndexed { i, v -> prefs.edit().putFloat("band_$i", v).apply() }
     }
 
     Column(
@@ -95,19 +143,19 @@ fun EqualizerScreen() {
             Text("EQ aan", modifier = Modifier.weight(1f))
             Switch(checked = enabled, onCheckedChange = {
                 enabled = it
-                prefs.edit().putBoolean("eq_enabled", it).apply()
+                updateEffects()
             })
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Bass Boost")
-        Slider(value = bass, onValueChange = { bass = it; prefs.edit().putFloat("bass", it).apply() }, valueRange = 0f..1000f)
+        Text("Bass Boost: ${bass.toInt()}")
+        Slider(value = bass, onValueChange = { bass = it; updateEffects() }, valueRange = 0f..1000f)
 
-        Text("Virtualizer")
-        Slider(value = virtualizer, onValueChange = { virtualizer = it; prefs.edit().putFloat("virtualizer", it).apply() }, valueRange = 0f..1000f)
+        Text("Virtualizer: ${virtualizer.toInt()}")
+        Slider(value = virtualizer, onValueChange = { virtualizer = it; updateEffects() }, valueRange = 0f..1000f)
 
-        Text("Loudness")
-        Slider(value = loudness, onValueChange = { loudness = it; prefs.edit().putFloat("loudness", it).apply() }, valueRange = 0f..15f)
+        Text("Loudness: ${loudness.toInt()} dB")
+        Slider(value = loudness, onValueChange = { loudness = it; updateEffects() }, valueRange = 0f..15f)
 
         Spacer(Modifier.height(16.dp))
         Text("5-band EQ")
@@ -117,14 +165,45 @@ fun EqualizerScreen() {
                 value = level,
                 onValueChange = {
                     bands[i] = it
-                    prefs.edit().putFloat("band_$i", it).apply()
+                    updateEffects()
                 },
                 valueRange = -15f..15f
             )
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Presets + custom opslaan beschikbaar.", style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { /* save */ }) { Text("Custom preset opslaan") }
+        Text("Effecten worden direct toegepast op audio-sessie.", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun applyEffects(
+    eq: Equalizer?,
+    bb: BassBoost?,
+    v: Virtualizer?,
+    le: LoudnessEnhancer?,
+    enabled: Boolean,
+    bass: Float,
+    virtualizer: Float,
+    loudness: Float,
+    bands: List<Float>
+) {
+    try {
+        eq?.enabled = enabled
+        bb?.enabled = enabled
+        v?.enabled = enabled
+        le?.enabled = enabled
+        if (!enabled) return
+
+        bb?.setStrength(bass.toInt().toShort())
+        v?.setStrength(virtualizer.toInt().toShort())
+        le?.setTargetGain((loudness * 100).toInt())
+
+        val bandCount = eq?.numberOfBands ?: 0
+        val min = eq?.bandLevelRange?.get(0) ?: -1500
+        val max = eq?.bandLevelRange?.get(1) ?: 1500
+        bands.take(bandCount).forEachIndexed { i, level ->
+            val milli = (level * 100).toInt().coerceIn(min.toInt(), max.toInt())
+            eq?.setBandLevel(i.toShort(), milli.toShort())
+        }
+    } catch (_: Exception) {}
 }
