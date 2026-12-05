@@ -53,6 +53,9 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private val _batteryThreshold = MutableStateFlow(prefs.getInt("battery_threshold", 20))
     val batteryThreshold: StateFlow<Int> = _batteryThreshold
 
+    private val _drainRate = MutableStateFlow(0f)
+    val drainRate: StateFlow<Float> = _drainRate
+
     private var lowBatteryNotified = false
     private var lastHfBattery = -1
 
@@ -113,6 +116,41 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private fun loadHistory() {
         val hist = prefs.getStringSet("battery_history", emptySet())?.toList()?.sortedDescending()?.take(10) ?: emptyList()
         _batteryHistory.value = hist
+        calculateDrainRate(hist)
+    }
+
+    private fun calculateDrainRate(hist: List<String>) {
+        if (hist.size < 2) {
+            _drainRate.value = 0f
+            return
+        }
+        val parsed = hist.mapNotNull { entry ->
+            val parts = entry.split(": ")
+            if (parts.size == 2) {
+                val timeStr = parts[0]
+                val level = parts[1].removeSuffix("%").toIntOrNull()
+                if (level != null) {
+                    try {
+                        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+                        val date = fmt.parse(timeStr)
+                        Pair(date?.time ?: 0L, level)
+                    } catch (_: Exception) { null }
+                } else null
+            } else null
+        }.sortedBy { it.first }.takeLast(5)
+        if (parsed.size < 2) {
+            _drainRate.value = 0f
+            return
+        }
+        val first = parsed.first()
+        val last = parsed.last()
+        val hours = (last.first - first.first) / 3600000f
+        if (hours > 0.1f) {
+            val drain = (first.second - last.second) / hours
+            _drainRate.value = drain.coerceAtLeast(0f)
+        } else {
+            _drainRate.value = 0f
+        }
     }
 
     private fun addToHistory(level: Int) {

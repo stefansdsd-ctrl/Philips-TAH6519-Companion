@@ -133,6 +133,11 @@ fun EqualizerScreen() {
         bands.forEachIndexed { i, v -> prefs.edit().putFloat("band_$i", v).apply() }
     }
 
+    fun applyPreset(preset: List<Float>) {
+        preset.forEachIndexed { i, v -> if (i < bands.size) bands[i] = v }
+        updateEffects()
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ) {
@@ -145,6 +150,20 @@ fun EqualizerScreen() {
                 enabled = it
                 updateEffects()
             })
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Presets", style = MaterialTheme.typography.titleSmall)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = { applyPreset(listOf(0f, 0f, 0f, 0f, 0f)) }, modifier = Modifier.weight(1f)) { Text("Flat", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(6f, 4f, 0f, -2f, -4f)) }, modifier = Modifier.weight(1f)) { Text("Bass", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(-2f, 0f, 4f, 3f, 1f)) }, modifier = Modifier.weight(1f)) { Text("Vocal", style = MaterialTheme.typography.labelSmall) }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = { applyPreset(listOf(-4f, -2f, 0f, 3f, 6f)) }, modifier = Modifier.weight(1f)) { Text("Treble", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(2f, 1f, -1f, 2f, 3f)) }, modifier = Modifier.weight(1f)) { Text("Pop", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(5f, 3f, -2f, 1f, 4f)) }, modifier = Modifier.weight(1f)) { Text("Rock", style = MaterialTheme.typography.labelSmall) }
         }
 
         Spacer(Modifier.height(16.dp))

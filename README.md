@@ -5,12 +5,13 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 ## Features
 - Live connection status & battery monitoring (reflection + HF indicators, prefers HF)
 - Device MAC address display + preferred device MAC support
-- Battery history (last measurements) + visuele grafiek
+- Battery history (last measurements) + visuele grafiek + geschat verbruik %/uur
+- Deel batterijgeschiedenis
 - Persistent status notification + configurable low battery alert
 - Auto-refresh on Bluetooth events + periodic (15s, toggleable)
 - Media controls with volume slider, media-key intents (play/pause/next/prev)
 - System equalizer + BassBoost + Virtualizer + LoudnessEnhancer (direct applied)
-- EQ-curve (5 banden) + presets + custom opslaan/laden
+- EQ-curve (5 banden) + presets (Flat, Bass, Vocal, Treble, Pop, Rock) + custom opslaan/laden
 - EQ enable/disable + persistentie van instellingen (inclusief loudness)
 - Settings screen for alert threshold and auto-refresh
 - ANC mode tips (physical button + awareness info)
@@ -29,4 +30,4 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 
 Built with Kotlin + Jetpack Compose.
 
-Version 2.2.0: Echte EQ-effecten toegepast, media-key controls, bugfixes.
+Version 2.3.0: EQ presets, batterij verbruik schatting, deel geschiedenis, UI verbeteringen.

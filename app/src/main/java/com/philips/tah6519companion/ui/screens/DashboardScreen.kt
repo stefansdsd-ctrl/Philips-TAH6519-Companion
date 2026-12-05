@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.philips.tah6519companion.viewmodel.HeadphonesViewModel
+import android.content.Intent
 
 @Composable
 fun DashboardScreen(navController: NavController) {
@@ -37,6 +39,7 @@ fun DashboardScreen(navController: NavController) {
     val lastUpdate by vm.lastUpdate.collectAsState()
     val address by vm.deviceAddress.collectAsState()
     val history by vm.batteryHistory.collectAsState()
+    val drainRate by vm.drainRate.collectAsState()
 
     LaunchedEffect(Unit) { vm.refresh() }
 
@@ -68,6 +71,10 @@ fun DashboardScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                 }
+                if (drainRate > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text("Geschat verbruik: ~${String.format("%.1f", drainRate)}%/uur", style = MaterialTheme.typography.bodySmall)
+                }
                 if (lastUpdate.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text("Laatst bijgewerkt: $lastUpdate", style = MaterialTheme.typography.bodySmall)
@@ -77,7 +84,20 @@ fun DashboardScreen(navController: NavController) {
 
         if (history.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            Text("Batterij-geschiedenis", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Batterij-geschiedenis", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = {
+                    val text = history.joinToString("\n")
+                    val sendIntent = Intent().apply {
+                        action = Intent.ACTION_SEND
+                        putExtra(Intent.EXTRA_TEXT, "TAH6519 Batterijgeschiedenis:\n$text")
+                        type = "text/plain"
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, "Deel geschiedenis"))
+                }) {
+                    Icon(Icons.Default.Share, contentDescription = "Deel")
+                }
+            }
             BatteryHistoryChart(history)
             Spacer(Modifier.height(8.dp))
             history.take(5).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -116,7 +136,7 @@ fun BatteryHistoryChart(history: List<String>) {
     }.reversed().takeLast(10)
     if (levels.size < 2) return
 
-    Canvas(modifier = Modifier.fillMaxWidth().height(100.dp).padding(vertical = 8.dp)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp).padding(vertical = 8.dp)) {
         val path = Path()
         val stepX = size.width / (levels.size - 1).coerceAtLeast(1)
         levels.forEachIndexed { i, level ->
@@ -129,6 +149,11 @@ fun BatteryHistoryChart(history: List<String>) {
             val x = i * stepX
             val y = size.height - (level / 100f * size.height)
             drawCircle(Color(0xFF1976D2), 6f, Offset(x, y))
+        }
+        // Simple grid lines
+        for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+            val y = size.height * (1 - p)
+            drawLine(Color.Gray.copy(alpha = 0.3f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
         }
     }
 }
