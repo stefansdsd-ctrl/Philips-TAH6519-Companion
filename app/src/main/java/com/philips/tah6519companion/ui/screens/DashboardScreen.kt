@@ -40,6 +40,8 @@ fun DashboardScreen(navController: NavController) {
     val address by vm.deviceAddress.collectAsState()
     val history by vm.batteryHistory.collectAsState()
     val drainRate by vm.drainRate.collectAsState()
+    val remaining by vm.remainingHours.collectAsState()
+    val source by vm.batterySource.collectAsState()
 
     LaunchedEffect(Unit) { vm.refresh() }
 
@@ -71,9 +73,14 @@ fun DashboardScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                 }
+                Text("Bron: $source", style = MaterialTheme.typography.bodySmall)
                 if (drainRate > 0) {
                     Spacer(Modifier.height(4.dp))
                     Text("Geschat verbruik: ~${String.format("%.1f", drainRate)}%/uur", style = MaterialTheme.typography.bodySmall)
+                }
+                remaining?.let { hrs ->
+                    Spacer(Modifier.height(4.dp))
+                    Text("Geschatte resterende tijd: ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
                 }
                 if (lastUpdate.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
@@ -150,7 +157,6 @@ fun BatteryHistoryChart(history: List<String>) {
             val y = size.height - (level / 100f * size.height)
             drawCircle(Color(0xFF1976D2), 6f, Offset(x, y))
         }
-        // Simple grid lines
         for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
             val y = size.height * (1 - p)
             drawLine(Color.Gray.copy(alpha = 0.3f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
