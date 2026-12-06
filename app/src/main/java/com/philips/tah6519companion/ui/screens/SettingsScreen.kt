@@ -1,6 +1,8 @@
 package com.philips.tah6519companion.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +22,8 @@ fun SettingsScreen() {
         }
     })
     val threshold by vm.batteryThreshold.collectAsState()
+    val bonded by vm.bondedDevices.collectAsState()
+    val preferred = remember { mutableStateOf(context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).getString("preferred_mac", null) ?: "") }
     var autoRefresh by remember { mutableStateOf(context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).getBoolean("auto_refresh", true)) }
 
     Column(
@@ -50,9 +54,36 @@ fun SettingsScreen() {
             )
         }
 
+        Spacer(Modifier.height(16.dp))
+        Text("Voorkeursapparaat", style = MaterialTheme.typography.titleMedium)
+        if (bonded.isEmpty()) {
+            Text("Geen gekoppelde apparaten", style = MaterialTheme.typography.bodySmall)
+        } else {
+            LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
+                items(bonded) { device ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        RadioButton(
+                            selected = device.address == preferred.value,
+                            onClick = {
+                                preferred.value = device.address
+                                vm.setPreferredMac(device.address)
+                            }
+                        )
+                        Column {
+                            Text(device.name ?: "Onbekend")
+                            Text(device.address, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        Button(onClick = { vm.setPreferredMac(null); preferred.value = "" }) {
+            Text("Reset voorkeur")
+        }
+
         Spacer(Modifier.height(24.dp))
         Text("EQ-instellingen worden direct toegepast en bewaard.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Text("Versie 2.3.0", style = MaterialTheme.typography.bodySmall)
+        Text("Versie 2.4.0", style = MaterialTheme.typography.bodySmall)
     }
 }
