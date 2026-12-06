@@ -82,6 +82,8 @@ fun DashboardScreen(navController: NavController) {
                     Spacer(Modifier.height(4.dp))
                     Text("Geschatte resterende tijd: ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
                 }
+                Spacer(Modifier.height(4.dp))
+                Text("Officiële speeltijd: ~40u (ANC) / ~80u (zonder)", style = MaterialTheme.typography.bodySmall)
                 if (lastUpdate.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text("Laatst bijgewerkt: $lastUpdate", style = MaterialTheme.typography.bodySmall)
@@ -111,6 +113,16 @@ fun DashboardScreen(navController: NavController) {
         }
 
         Spacer(Modifier.height(16.dp))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Batterij-tips", style = MaterialTheme.typography.titleSmall)
+                Text("• Zet ANC uit als niet nodig voor langere speeltijd", style = MaterialTheme.typography.bodySmall)
+                Text("• Laad op tussen 20-80% voor betere levensduur", style = MaterialTheme.typography.bodySmall)
+                Text("• Zet volume lager en multipoint uit", style = MaterialTheme.typography.bodySmall)
+                Text("• Officiële app voor Adaptive ANC + Dynamic Bass", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text("ANC / Transparantie: fysieke knop op koptelefoon\n(Officiële Philips-app ondersteunt Awareness + Adaptive)", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(24.dp))
 

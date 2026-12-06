@@ -81,7 +81,9 @@ fun MediaScreen() {
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Media-toetsen gestuurd. Volledige metadata vereist MediaSession.", style = MaterialTheme.typography.bodySmall)
+        Text("Media-toetsen gestuurd. Volledige metadata vereist MediaSession of Notification Listener.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        Text("Tip: Gebruik officiële Philips-app voor Dynamic Bass en Adaptive ANC.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -165,6 +167,8 @@ fun EqualizerScreen() {
             Button(onClick = { applyPreset(listOf(2f, 1f, -1f, 2f, 3f)) }, modifier = Modifier.weight(1f)) { Text("Pop", style = MaterialTheme.typography.labelSmall) }
             Button(onClick = { applyPreset(listOf(5f, 3f, -2f, 1f, 4f)) }, modifier = Modifier.weight(1f)) { Text("Rock", style = MaterialTheme.typography.labelSmall) }
         }
+        Spacer(Modifier.height(4.dp))
+        Button(onClick = { applyPreset(listOf(8f, 6f, 2f, 0f, -2f)) }, modifier = Modifier.fillMaxWidth()) { Text("Dynamic Bass", style = MaterialTheme.typography.labelSmall) }
 
         Spacer(Modifier.height(16.dp))
         Text("Bass Boost: ${bass.toInt()}")
@@ -192,6 +196,7 @@ fun EqualizerScreen() {
 
         Spacer(Modifier.height(16.dp))
         Text("Effecten worden direct toegepast op audio-sessie.", style = MaterialTheme.typography.bodySmall)
+        Text("Tip: Dynamic Bass in officiële Philips-app voor lage volumes.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
