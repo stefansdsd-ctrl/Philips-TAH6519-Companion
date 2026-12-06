@@ -56,6 +56,15 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private val _drainRate = MutableStateFlow(0f)
     val drainRate: StateFlow<Float> = _drainRate
 
+    private val _remainingHours = MutableStateFlow<Float?>(null)
+    val remainingHours: StateFlow<Float?> = _remainingHours
+
+    private val _batterySource = MutableStateFlow("onbekend")
+    val batterySource: StateFlow<String> = _batterySource
+
+    private val _bondedDevices = MutableStateFlow<List<BluetoothDevice>>(emptyList())
+    val bondedDevices: StateFlow<List<BluetoothDevice>> = _bondedDevices
+
     private var lowBatteryNotified = false
     private var lastHfBattery = -1
 
@@ -87,6 +96,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
                             if (value >= 0) {
                                 lastHfBattery = value
                                 _batteryLevel.value = value
+                                _batterySource.value = "HF indicator"
                             }
                         }
                     }
@@ -109,8 +119,15 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         }
         context.registerReceiver(receiver, filter)
         loadHistory()
+        loadBondedDevices()
         startPeriodicRefresh()
         refresh()
+    }
+
+    fun loadBondedDevices() {
+        _bondedDevices.value = try {
+            adapter?.bondedDevices?.toList() ?: emptyList()
+        } catch (_: Exception) { emptyList() }
     }
 
     private fun loadHistory() {
@@ -122,6 +139,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private fun calculateDrainRate(hist: List<String>) {
         if (hist.size < 2) {
             _drainRate.value = 0f
+            updateRemaining()
             return
         }
         val parsed = hist.mapNotNull { entry ->
@@ -140,6 +158,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         }.sortedBy { it.first }.takeLast(5)
         if (parsed.size < 2) {
             _drainRate.value = 0f
+            updateRemaining()
             return
         }
         val first = parsed.first()
@@ -151,6 +170,13 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         } else {
             _drainRate.value = 0f
         }
+        updateRemaining()
+    }
+
+    private fun updateRemaining() {
+        val bat = _batteryLevel.value
+        val drain = _drainRate.value
+        _remainingHours.value = if (bat > 0 && drain > 0.1f) bat / drain else null
     }
 
     private fun addToHistory(level: Int) {
@@ -230,7 +256,8 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch {
-            val bonded = adapter?.bondedDevices ?: emptySet()
+            loadBondedDevices()
+            val bonded = _bondedDevices.value
             val preferredMac = prefs.getString("preferred_mac", null)
             val device = bonded.firstOrNull { it.address == preferredMac }
                 ?: bonded.firstOrNull {
@@ -244,13 +271,19 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
             _isConnected.value = connected
 
             var battery = lastHfBattery
+            var source = if (battery >= 0) "HF indicator" else "onbekend"
             if (battery < 0) {
-                device?.let { battery = getBatteryLevel(it) }
+                device?.let {
+                    battery = getBatteryLevel(it)
+                    if (battery >= 0) source = "reflectie"
+                }
             }
+            _batterySource.value = source
             if (battery >= 0) {
                 _batteryLevel.value = battery
                 addToHistory(battery)
             }
+            updateRemaining()
             _lastUpdate.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
             updateNotification(battery, connected, device?.name)
         }
