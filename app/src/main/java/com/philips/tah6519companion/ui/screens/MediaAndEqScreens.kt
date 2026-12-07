@@ -16,23 +16,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.philips.tah6519companion.MediaNotificationListener
 import kotlinx.coroutines.delay
 
 @Composable
 fun MediaScreen() {
     val context = LocalContext.current
-    var isPlaying by remember { mutableStateOf(false) }
+    val nowPlaying by MediaNotificationListener.nowPlaying.collectAsState()
+    var listenerEnabled by remember { mutableStateOf(MediaNotificationListener.isEnabled(context)) }
     var volume by remember { mutableFloatStateOf(0.5f) }
     var isMuted by remember { mutableStateOf(false) }
     var lastVolume by remember { mutableFloatStateOf(0.5f) }
 
     LaunchedEffect(Unit) {
         while (true) {
+            listenerEnabled = MediaNotificationListener.isEnabled(context)
+            if (listenerEnabled) MediaNotificationListener.refresh()
             val audioManager = context.getSystemService(AudioManager::class.java)
             val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
             isMuted = volume == 0f
-            delay(1000)
+            delay(1500)
         }
     }
 
@@ -42,6 +46,10 @@ fun MediaScreen() {
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }
 
+    val isPlaying = nowPlaying.isPlaying
+    val title = nowPlaying.title.ifBlank { "Geen media" }
+    val artist = nowPlaying.artist
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -49,10 +57,32 @@ fun MediaScreen() {
         Text("Media Controls", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
 
+        if (!listenerEnabled) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Notificatietoegang nodig", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Schakel TAH6519 Companion in bij Notificatietoegang om titel/artiest te tonen.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { MediaNotificationListener.openSettings(context) }) {
+                        Text("Open instellingen")
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Nu afspelen", style = MaterialTheme.typography.titleMedium)
-                Text("Bedien via mediatoetsen", style = MaterialTheme.typography.bodyMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (artist.isNotBlank()) {
+                    Text(artist, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (nowPlaying.album.isNotBlank()) {
+                    Text(nowPlaying.album, style = MaterialTheme.typography.bodySmall)
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
@@ -60,7 +90,6 @@ fun MediaScreen() {
                     }
                     IconButton(onClick = {
                         sendMediaKey(if (isPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY)
-                        isPlaying = !isPlaying
                     }) {
                         Icon(
                             if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -109,11 +138,9 @@ fun MediaScreen() {
 
         Spacer(Modifier.height(16.dp))
         Text(
-            "Volledige tracktitel/artiest vereist Notification Listener-toestemming (systeembeperking).",
+            "Werkt met Spotify, YouTube Music, enz. na inschakelen notificatietoegang.",
             style = MaterialTheme.typography.bodySmall
         )
-        Spacer(Modifier.height(8.dp))
-        Text("Tip: Officiële Philips-app voor Dynamic Bass en Adaptive ANC.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
