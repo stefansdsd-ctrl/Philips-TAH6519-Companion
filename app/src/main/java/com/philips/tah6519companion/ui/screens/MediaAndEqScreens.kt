@@ -1,7 +1,6 @@
 package com.philips.tah6519companion.ui.screens
 
 import android.content.Context
-import android.content.Intent
 import android.media.AudioManager
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
@@ -23,15 +22,16 @@ import kotlinx.coroutines.delay
 fun MediaScreen() {
     val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("Geen media") }
-    var artist by remember { mutableStateOf("") }
-    var progress by remember { mutableFloatStateOf(0f) }
     var volume by remember { mutableFloatStateOf(0.5f) }
+    var isMuted by remember { mutableStateOf(false) }
+    var lastVolume by remember { mutableFloatStateOf(0.5f) }
 
     LaunchedEffect(Unit) {
         while (true) {
             val audioManager = context.getSystemService(AudioManager::class.java)
-            volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+            isMuted = volume == 0f
             delay(1000)
         }
     }
@@ -49,31 +49,58 @@ fun MediaScreen() {
         Text("Media Controls", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(artist, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(16.dp))
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                Text("Nu afspelen", style = MaterialTheme.typography.titleMedium)
+                Text("Bedien via mediatoetsen", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Icon(Icons.Default.SkipPrevious, null) }
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
+                        Icon(Icons.Default.SkipPrevious, contentDescription = "Vorige")
+                    }
                     IconButton(onClick = {
                         sendMediaKey(if (isPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY)
                         isPlaying = !isPlaying
                     }) {
-                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null)
+                        Icon(
+                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "Pauze" else "Play"
+                        )
                     }
-                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }) { Icon(Icons.Default.SkipNext, null) }
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }) {
+                        Icon(Icons.Default.SkipNext, contentDescription = "Volgende")
+                    }
+                    IconButton(onClick = {
+                        val am = context.getSystemService(AudioManager::class.java)
+                        if (isMuted) {
+                            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, (lastVolume * max).toInt().coerceAtLeast(1), 0)
+                            isMuted = false
+                        } else {
+                            lastVolume = volume.coerceAtLeast(0.1f)
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+                            isMuted = true
+                        }
+                    }) {
+                        Icon(
+                            if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                            contentDescription = "Mute"
+                        )
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text("Volume")
+                Text("Volume: ${(volume * 100).toInt()}%")
                 Slider(
                     value = volume,
                     onValueChange = {
                         volume = it
+                        isMuted = it == 0f
                         val am = context.getSystemService(AudioManager::class.java)
-                        am.setStreamVolume(AudioManager.STREAM_MUSIC, (it * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).toInt(), 0)
+                        am.setStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            (it * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).toInt(),
+                            0
+                        )
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -81,9 +108,12 @@ fun MediaScreen() {
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Media-toetsen gestuurd. Volledige metadata vereist MediaSession of Notification Listener.", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "Volledige tracktitel/artiest vereist Notification Listener-toestemming (systeembeperking).",
+            style = MaterialTheme.typography.bodySmall
+        )
         Spacer(Modifier.height(8.dp))
-        Text("Tip: Gebruik officiële Philips-app voor Dynamic Bass en Adaptive ANC.", style = MaterialTheme.typography.bodySmall)
+        Text("Tip: Officiële Philips-app voor Dynamic Bass en Adaptive ANC.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
