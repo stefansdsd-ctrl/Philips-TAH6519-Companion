@@ -1,10 +1,9 @@
 package com.philips.tah6519companion
 
-import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadata
-import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
@@ -17,7 +16,10 @@ data class NowPlayingInfo(
     val artist: String = "",
     val album: String = "",
     val isPlaying: Boolean = false,
-    val packageName: String = ""
+    val packageName: String = "",
+    val artwork: Bitmap? = null,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L
 )
 
 class MediaNotificationListener : NotificationListenerService() {
@@ -55,6 +57,10 @@ class MediaNotificationListener : NotificationListenerService() {
             if (active != null) {
                 val meta = active.metadata
                 val state = active.playbackState
+                val art = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                val duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+                val position = state?.position ?: 0L
                 _nowPlaying.value = NowPlayingInfo(
                     title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
                         ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
@@ -64,7 +70,10 @@ class MediaNotificationListener : NotificationListenerService() {
                         ?: "",
                     album = meta?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: "",
                     isPlaying = state?.state == PlaybackState.STATE_PLAYING,
-                    packageName = active.packageName ?: ""
+                    packageName = active.packageName ?: "",
+                    artwork = art,
+                    positionMs = position.coerceAtLeast(0L),
+                    durationMs = duration.coerceAtLeast(0L)
                 )
             } else {
                 _nowPlaying.value = NowPlayingInfo()
