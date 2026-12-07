@@ -23,6 +23,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.philips.tah6519companion.viewmodel.HeadphonesViewModel
 import android.content.Intent
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(navController: NavController) {
@@ -44,6 +47,30 @@ fun DashboardScreen(navController: NavController) {
     val source by vm.batterySource.collectAsState()
 
     LaunchedEffect(Unit) { vm.refresh() }
+
+    fun shareHistory(asCsv: Boolean) {
+        val text = if (asCsv) {
+            val header = "tijd,batterij_pct\n"
+            val rows = history.joinToString("\n") { entry ->
+                val parts = entry.split(": ")
+                if (parts.size == 2) {
+                    val time = parts[0]
+                    val pct = parts[1].removeSuffix("%")
+                    "$time,$pct"
+                } else entry
+            }
+            "tijd,batterij_pct\n$rows"
+        } else {
+            "TAH6519 Batterijgeschiedenis:\n" + history.joinToString("\n")
+        }
+        val sendIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_TEXT, text)
+            type = "text/plain"
+            if (asCsv) putExtra(Intent.EXTRA_SUBJECT, "TAH6519_batterij_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date()) + ".csv")
+        }
+        context.startActivity(Intent.createChooser(sendIntent, if (asCsv) "Exporteer CSV" else "Deel geschiedenis"))
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -95,21 +122,17 @@ fun DashboardScreen(navController: NavController) {
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Batterij-geschiedenis", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = {
-                    val text = history.joinToString("\n")
-                    val sendIntent = Intent().apply {
-                        action = Intent.ACTION_SEND
-                        putExtra(Intent.EXTRA_TEXT, "TAH6519 Batterijgeschiedenis:\n$text")
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Deel geschiedenis"))
-                }) {
+                IconButton(onClick = { shareHistory(false) }) {
                     Icon(Icons.Default.Share, contentDescription = "Deel")
                 }
             }
             BatteryHistoryChart(history)
             Spacer(Modifier.height(8.dp))
             history.take(5).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { shareHistory(true) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Exporteer als CSV")
+            }
         }
 
         Spacer(Modifier.height(16.dp))
