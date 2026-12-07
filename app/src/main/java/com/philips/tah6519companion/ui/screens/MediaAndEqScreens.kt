@@ -7,17 +7,30 @@ import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.view.KeyEvent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.philips.tah6519companion.MediaNotificationListener
 import kotlinx.coroutines.delay
+
+private fun formatMs(ms: Long): String {
+    if (ms <= 0) return "0:00"
+    val totalSec = ms / 1000
+    val m = totalSec / 60
+    val s = totalSec % 60
+    return "%d:%02d".format(m, s)
+}
 
 @Composable
 fun MediaScreen() {
@@ -36,7 +49,7 @@ fun MediaScreen() {
             val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
             isMuted = volume == 0f
-            delay(1500)
+            delay(1000)
         }
     }
 
@@ -49,6 +62,9 @@ fun MediaScreen() {
     val isPlaying = nowPlaying.isPlaying
     val title = nowPlaying.title.ifBlank { "Geen media" }
     val artist = nowPlaying.artist
+    val progress = if (nowPlaying.durationMs > 0) {
+        (nowPlaying.positionMs.toFloat() / nowPlaying.durationMs).coerceIn(0f, 1f)
+    } else 0f
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -76,12 +92,34 @@ fun MediaScreen() {
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                nowPlaying.artwork?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "Album art",
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 if (artist.isNotBlank()) {
                     Text(artist, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (nowPlaying.album.isNotBlank()) {
                     Text(nowPlaying.album, style = MaterialTheme.typography.bodySmall)
+                }
+                if (nowPlaying.durationMs > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(formatMs(nowPlaying.positionMs), style = MaterialTheme.typography.labelSmall)
+                        Text(formatMs(nowPlaying.durationMs), style = MaterialTheme.typography.labelSmall)
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
