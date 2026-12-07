@@ -9,10 +9,10 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 - Geschatte volledige speeltijd: ~40u met ANC / ~80u zonder (officiële specificatie)
 - Batterij bron indicator (HF / reflectie)
 - Batterij-tips voor langere levensduur
-- Deel batterijgeschiedenis
+- Deel batterijgeschiedenis + **CSV-export**
 - Persistent status notification + configurable low battery alert
 - Auto-refresh on Bluetooth events + periodic (15s, toggleable)
-- Media controls with volume slider, media-key intents (play/pause/next/prev)
+- Media controls: play/pause/next/prev, volume slider, **mute toggle**
 - System equalizer + BassBoost + Virtualizer + LoudnessEnhancer (direct applied)
 - EQ-curve (5 banden) + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass) + custom opslaan/laden
 - EQ enable/disable + persistentie van instellingen (inclusief loudness)
@@ -30,7 +30,8 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 - Requires BLUETOOTH_CONNECT permission on Android 12+
 - Runtime permissions requested on start
 - ANC/Awareness controlled via physical button (official Philips Headphones app has more advanced modes like Adaptive ANC + Dynamic Bass)
+- Full track metadata needs Notification Listener permission (system limitation)
 
 Built with Kotlin + Jetpack Compose.
 
-Version 2.5.0: Batterij-tips, officiële speeltijd-schatting, extra EQ-preset, UI-verbeteringen.
+Version 2.6.0: CSV-export batterijgeschiedenis, mute-knop media, UI-verbeteringen.
