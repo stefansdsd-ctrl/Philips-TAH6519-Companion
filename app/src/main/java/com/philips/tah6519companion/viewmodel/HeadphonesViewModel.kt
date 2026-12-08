@@ -59,6 +59,9 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private val _remainingHours = MutableStateFlow<Float?>(null)
     val remainingHours: StateFlow<Float?> = _remainingHours
 
+    private val _officialRemaining = MutableStateFlow<String?>(null)
+    val officialRemaining: StateFlow<String?> = _officialRemaining
+
     private val _batterySource = MutableStateFlow("onbekend")
     val batterySource: StateFlow<String> = _batterySource
 
@@ -131,7 +134,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     }
 
     private fun loadHistory() {
-        val hist = prefs.getStringSet("battery_history", emptySet())?.toList()?.sortedDescending()?.take(10) ?: emptyList()
+        val hist = prefs.getStringSet("battery_history", emptySet())?.toList()?.sortedDescending()?.take(15) ?: emptyList()
         _batteryHistory.value = hist
         calculateDrainRate(hist)
     }
@@ -144,18 +147,18 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         }
         val parsed = hist.mapNotNull { entry ->
             val parts = entry.split(": ")
-            if (parts.size == 2) {
+            if (parts.size >= 2) {
                 val timeStr = parts[0]
                 val level = parts[1].removeSuffix("%").toIntOrNull()
                 if (level != null) {
                     try {
-                        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+                        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
                         val date = fmt.parse(timeStr)
                         Pair(date?.time ?: 0L, level)
                     } catch (_: Exception) { null }
                 } else null
             } else null
-        }.sortedBy { it.first }.takeLast(5)
+        }.sortedBy { it.first }.takeLast(8)
         if (parsed.size < 2) {
             _drainRate.value = 0f
             updateRemaining()
@@ -164,7 +167,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         val first = parsed.first()
         val last = parsed.last()
         val hours = (last.first - first.first) / 3600000f
-        if (hours > 0.1f) {
+        if (hours > 0.05f) {
             val drain = (first.second - last.second) / hours
             _drainRate.value = drain.coerceAtLeast(0f)
         } else {
@@ -176,19 +179,30 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private fun updateRemaining() {
         val bat = _batteryLevel.value
         val drain = _drainRate.value
-        _remainingHours.value = if (bat > 0 && drain > 0.1f) bat / drain else null
+        _remainingHours.value = if (bat > 0 && drain > 0.05f) bat / drain else null
+        if (bat >= 0) {
+            val ancHours = bat / 100f * 40f
+            val noAncHours = bat / 100f * 80f
+            _officialRemaining.value = "~${String.format("%.1f", ancHours)}u ANC / ~${String.format("%.1f", noAncHours)}u zonder"
+        } else {
+            _officialRemaining.value = null
+        }
     }
 
     private fun addToHistory(level: Int) {
         if (level < 0) return
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val time = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
         val entry = "$time: $level%"
         val current = prefs.getStringSet("battery_history", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
-        current.add(entry)
-        if (current.size > 15) {
+        // Avoid exact duplicates within same minute
+        val recent = current.filter { it.startsWith(time.take(16)) }
+        if (recent.isEmpty() || !recent.any { it.endsWith("$level%") }) {
+            current.add(entry)
+        }
+        if (current.size > 30) {
             val sorted = current.sortedDescending()
             current.clear()
-            current.addAll(sorted.take(10))
+            current.addAll(sorted.take(20))
         }
         prefs.edit().putStringSet("battery_history", current).apply()
         loadHistory()
