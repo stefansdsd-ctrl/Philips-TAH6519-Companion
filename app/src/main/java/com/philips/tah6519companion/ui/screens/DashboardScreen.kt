@@ -44,16 +44,16 @@ fun DashboardScreen(navController: NavController) {
     val history by vm.batteryHistory.collectAsState()
     val drainRate by vm.drainRate.collectAsState()
     val remaining by vm.remainingHours.collectAsState()
+    val officialRemaining by vm.officialRemaining.collectAsState()
     val source by vm.batterySource.collectAsState()
 
     LaunchedEffect(Unit) { vm.refresh() }
 
     fun shareHistory(asCsv: Boolean) {
         val text = if (asCsv) {
-            val header = "tijd,batterij_pct\n"
             val rows = history.joinToString("\n") { entry ->
                 val parts = entry.split(": ")
-                if (parts.size == 2) {
+                if (parts.size >= 2) {
                     val time = parts[0]
                     val pct = parts[1].removeSuffix("%")
                     "$time,$pct"
@@ -107,10 +107,12 @@ fun DashboardScreen(navController: NavController) {
                 }
                 remaining?.let { hrs ->
                     Spacer(Modifier.height(4.dp))
-                    Text("Geschatte resterende tijd: ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
+                    Text("Geschatte resterende tijd (gebruik): ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
                 }
-                Spacer(Modifier.height(4.dp))
-                Text("Officiële speeltijd: ~40u (ANC) / ~80u (zonder)", style = MaterialTheme.typography.bodySmall)
+                officialRemaining?.let { off ->
+                    Spacer(Modifier.height(4.dp))
+                    Text("Officiële schatting: $off", style = MaterialTheme.typography.bodySmall)
+                }
                 if (lastUpdate.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text("Laatst bijgewerkt: $lastUpdate", style = MaterialTheme.typography.bodySmall)
