@@ -5,7 +5,7 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 ## Features
 - Live connection status & battery monitoring (reflection + HF indicators, prefers HF)
 - Device MAC address display + preferred device MAC support
-- Battery history + chart + drain rate + remaining time estimate
+- Battery history + chart + improved drain rate (linear regression) + remaining time estimate
 - Official playtime estimate: ~40h ANC / ~80h without
 - Battery source indicator + tips + CSV export
 - Persistent status notification + configurable low battery alert
@@ -13,7 +13,7 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 - **Now Playing via Notification Listener** (Spotify, YouTube Music, etc.)
 - Media controls: play/pause/next/prev, volume, mute
 - System equalizer + BassBoost + Virtualizer + LoudnessEnhancer
-- EQ 5-band + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass)
+- EQ 5-band with frequency labels (60Hz-14kHz) + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass)
 - Settings: alert threshold, auto-refresh, preferred device
 - Dutch UI, Material 3, R8 minify
 
@@ -29,4 +29,4 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 
 Built with Kotlin + Jetpack Compose.
 
-Version 2.7.0: Notification Listener now-playing metadata.
+Version 2.8.0: Verbeterde batterij drain rate berekening + EQ frequentielabels.
