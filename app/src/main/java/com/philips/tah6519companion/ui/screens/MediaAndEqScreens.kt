@@ -32,6 +32,8 @@ private fun formatMs(ms: Long): String {
     return "%d:%02d".format(m, s)
 }
 
+private val bandFrequencies = listOf("60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz")
+
 @Composable
 fun MediaScreen() {
     val context = LocalContext.current
@@ -253,17 +255,17 @@ fun EqualizerScreen() {
         Text("Presets", style = MaterialTheme.typography.titleSmall)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(onClick = { applyPreset(listOf(0f, 0f, 0f, 0f, 0f)) }, modifier = Modifier.weight(1f)) { Text("Flat", style = MaterialTheme.typography.labelSmall) }
-            Button(onClick = { applyPreset(listOf(6f, 4f, 0f, -2f, -4f)) }, modifier = Modifier.weight(1f)) { Text("Bass", style = MaterialTheme.typography.labelSmall) }
-            Button(onClick = { applyPreset(listOf(-2f, 0f, 4f, 3f, 1f)) }, modifier = Modifier.weight(1f)) { Text("Vocal", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(7f, 5f, 0f, -2f, -4f)) }, modifier = Modifier.weight(1f)) { Text("Bass", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(-3f, 0f, 5f, 3f, 1f)) }, modifier = Modifier.weight(1f)) { Text("Vocal", style = MaterialTheme.typography.labelSmall) }
         }
         Spacer(Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = { applyPreset(listOf(-4f, -2f, 0f, 3f, 6f)) }, modifier = Modifier.weight(1f)) { Text("Treble", style = MaterialTheme.typography.labelSmall) }
-            Button(onClick = { applyPreset(listOf(2f, 1f, -1f, 2f, 3f)) }, modifier = Modifier.weight(1f)) { Text("Pop", style = MaterialTheme.typography.labelSmall) }
-            Button(onClick = { applyPreset(listOf(5f, 3f, -2f, 1f, 4f)) }, modifier = Modifier.weight(1f)) { Text("Rock", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(-5f, -3f, 0f, 4f, 7f)) }, modifier = Modifier.weight(1f)) { Text("Treble", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(3f, 2f, -1f, 2f, 4f)) }, modifier = Modifier.weight(1f)) { Text("Pop", style = MaterialTheme.typography.labelSmall) }
+            Button(onClick = { applyPreset(listOf(6f, 4f, -2f, 1f, 5f)) }, modifier = Modifier.weight(1f)) { Text("Rock", style = MaterialTheme.typography.labelSmall) }
         }
         Spacer(Modifier.height(4.dp))
-        Button(onClick = { applyPreset(listOf(8f, 6f, 2f, 0f, -2f)) }, modifier = Modifier.fillMaxWidth()) { Text("Dynamic Bass", style = MaterialTheme.typography.labelSmall) }
+        Button(onClick = { applyPreset(listOf(9f, 7f, 3f, 0f, -2f)) }, modifier = Modifier.fillMaxWidth()) { Text("Dynamic Bass", style = MaterialTheme.typography.labelSmall) }
 
         Spacer(Modifier.height(16.dp))
         Text("Bass Boost: ${bass.toInt()}")
@@ -278,7 +280,7 @@ fun EqualizerScreen() {
         Spacer(Modifier.height(16.dp))
         Text("5-band EQ")
         bands.forEachIndexed { i, level ->
-            Text("Band ${i + 1}: ${level.toInt()}")
+            Text("${bandFrequencies.getOrElse(i) { "Band ${i+1}" }}: ${level.toInt()} dB")
             Slider(
                 value = level,
                 onValueChange = {
