@@ -134,13 +134,13 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     }
 
     private fun loadHistory() {
-        val hist = prefs.getStringSet("battery_history", emptySet())?.toList()?.sortedDescending()?.take(15) ?: emptyList()
+        val hist = prefs.getStringSet("battery_history", emptySet())?.toList()?.sortedDescending()?.take(30) ?: emptyList()
         _batteryHistory.value = hist
         calculateDrainRate(hist)
     }
 
     private fun calculateDrainRate(hist: List<String>) {
-        if (hist.size < 2) {
+        if (hist.size < 3) {
             _drainRate.value = 0f
             updateRemaining()
             return
@@ -158,21 +158,30 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
                     } catch (_: Exception) { null }
                 } else null
             } else null
-        }.sortedBy { it.first }.takeLast(8)
-        if (parsed.size < 2) {
+        }.sortedBy { it.first }.takeLast(12)
+        if (parsed.size < 3) {
             _drainRate.value = 0f
             updateRemaining()
             return
         }
-        val first = parsed.first()
-        val last = parsed.last()
-        val hours = (last.first - first.first) / 3600000f
-        if (hours > 0.05f) {
-            val drain = (first.second - last.second) / hours
-            _drainRate.value = drain.coerceAtLeast(0f)
-        } else {
-            _drainRate.value = 0f
+        // Simple linear regression for better drain rate
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumXY = 0.0
+        var sumXX = 0.0
+        val n = parsed.size
+        val baseTime = parsed.first().first
+        parsed.forEach { (time, level) ->
+            val x = (time - baseTime) / 3600000.0 // hours
+            val y = level.toDouble()
+            sumX += x
+            sumY += y
+            sumXY += x * y
+            sumXX += x * x
         }
+        val slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX)
+        val drain = -slope.toFloat().coerceAtLeast(0f)
+        _drainRate.value = if (drain.isFinite()) drain else 0f
         updateRemaining()
     }
 
@@ -194,15 +203,14 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
         val entry = "$time: $level%"
         val current = prefs.getStringSet("battery_history", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
-        // Avoid exact duplicates within same minute
         val recent = current.filter { it.startsWith(time.take(16)) }
         if (recent.isEmpty() || !recent.any { it.endsWith("$level%") }) {
             current.add(entry)
         }
-        if (current.size > 30) {
+        if (current.size > 50) {
             val sorted = current.sortedDescending()
             current.clear()
-            current.addAll(sorted.take(20))
+            current.addAll(sorted.take(40))
         }
         prefs.edit().putStringSet("battery_history", current).apply()
         loadHistory()
