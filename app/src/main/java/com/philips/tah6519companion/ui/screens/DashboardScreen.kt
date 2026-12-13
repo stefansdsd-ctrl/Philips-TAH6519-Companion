@@ -43,6 +43,7 @@ fun DashboardScreen(navController: NavController) {
     val address by vm.deviceAddress.collectAsState()
     val history by vm.batteryHistory.collectAsState()
     val drainRate by vm.drainRate.collectAsState()
+    val avgDrain by vm.avgDrain.collectAsState()
     val remaining by vm.remainingHours.collectAsState()
     val officialRemaining by vm.officialRemaining.collectAsState()
     val source by vm.batterySource.collectAsState()
@@ -105,6 +106,9 @@ fun DashboardScreen(navController: NavController) {
                     Spacer(Modifier.height(4.dp))
                     Text("Geschat verbruik: ~${String.format("%.1f", drainRate)}%/uur", style = MaterialTheme.typography.bodySmall)
                 }
+                if (avgDrain > 0) {
+                    Text("Gem. verbruik (punten): ~${String.format("%.1f", avgDrain)}%/uur", style = MaterialTheme.typography.bodySmall)
+                }
                 remaining?.let { hrs ->
                     Spacer(Modifier.height(4.dp))
                     Text("Geschatte resterende tijd (gebruik): ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
@@ -132,8 +136,13 @@ fun DashboardScreen(navController: NavController) {
             Spacer(Modifier.height(8.dp))
             history.take(5).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { shareHistory(true) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Exporteer als CSV")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { shareHistory(true) }, modifier = Modifier.weight(1f)) {
+                    Text("Exporteer CSV")
+                }
+                OutlinedButton(onClick = { vm.clearHistory() }, modifier = Modifier.weight(1f)) {
+                    Text("Wissen")
+                }
             }
         }
 
@@ -145,6 +154,7 @@ fun DashboardScreen(navController: NavController) {
                 Text("• Laad op tussen 20-80% voor betere levensduur", style = MaterialTheme.typography.bodySmall)
                 Text("• Zet volume lager en multipoint uit", style = MaterialTheme.typography.bodySmall)
                 Text("• Officiële app voor Adaptive ANC + Dynamic Bass", style = MaterialTheme.typography.bodySmall)
+                Text("• Geschiedenis wissen voor schone start", style = MaterialTheme.typography.bodySmall)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -177,10 +187,10 @@ fun DashboardScreen(navController: NavController) {
 fun BatteryHistoryChart(history: List<String>) {
     val levels = history.mapNotNull { entry ->
         entry.substringAfter(": ").removeSuffix("%").toIntOrNull()
-    }.reversed().takeLast(10)
+    }.reversed().takeLast(15)
     if (levels.size < 2) return
 
-    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp).padding(vertical = 8.dp)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(140.dp).padding(vertical = 8.dp)) {
         val path = Path()
         val stepX = size.width / (levels.size - 1).coerceAtLeast(1)
         levels.forEachIndexed { i, level ->

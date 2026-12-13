@@ -68,6 +68,9 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private val _bondedDevices = MutableStateFlow<List<BluetoothDevice>>(emptyList())
     val bondedDevices: StateFlow<List<BluetoothDevice>> = _bondedDevices
 
+    private val _avgDrain = MutableStateFlow(0f)
+    val avgDrain: StateFlow<Float> = _avgDrain
+
     private var lowBatteryNotified = false
     private var lastHfBattery = -1
 
@@ -142,6 +145,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private fun calculateDrainRate(hist: List<String>) {
         if (hist.size < 3) {
             _drainRate.value = 0f
+            _avgDrain.value = 0f
             updateRemaining()
             return
         }
@@ -161,10 +165,10 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         }.sortedBy { it.first }.takeLast(12)
         if (parsed.size < 3) {
             _drainRate.value = 0f
+            _avgDrain.value = 0f
             updateRemaining()
             return
         }
-        // Simple linear regression for better drain rate
         var sumX = 0.0
         var sumY = 0.0
         var sumXY = 0.0
@@ -172,7 +176,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         val n = parsed.size
         val baseTime = parsed.first().first
         parsed.forEach { (time, level) ->
-            val x = (time - baseTime) / 3600000.0 // hours
+            val x = (time - baseTime) / 3600000.0
             val y = level.toDouble()
             sumX += x
             sumY += y
@@ -182,6 +186,14 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         val slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX)
         val drain = -slope.toFloat().coerceAtLeast(0f)
         _drainRate.value = if (drain.isFinite()) drain else 0f
+
+        // Simple average over last points
+        val diffs = parsed.zipWithNext { a, b ->
+            val hours = (b.first - a.first) / 3600000.0
+            if (hours > 0) (a.second - b.second) / hours else 0.0
+        }.filter { it > 0 }
+        _avgDrain.value = if (diffs.isNotEmpty()) diffs.average().toFloat() else 0f
+
         updateRemaining()
     }
 
@@ -214,6 +226,14 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         }
         prefs.edit().putStringSet("battery_history", current).apply()
         loadHistory()
+    }
+
+    fun clearHistory() {
+        prefs.edit().remove("battery_history").apply()
+        _batteryHistory.value = emptyList()
+        _drainRate.value = 0f
+        _avgDrain.value = 0f
+        updateRemaining()
     }
 
     private fun createNotificationChannel() {
