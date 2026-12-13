@@ -71,6 +71,9 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
     private val _avgDrain = MutableStateFlow(0f)
     val avgDrain: StateFlow<Float> = _avgDrain
 
+    private val _lastSeen = MutableStateFlow("")
+    val lastSeen: StateFlow<String> = _lastSeen
+
     private var lowBatteryNotified = false
     private var lastHfBattery = -1
 
@@ -128,6 +131,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         loadBondedDevices()
         startPeriodicRefresh()
         refresh()
+        _lastSeen.value = prefs.getString("last_seen", "") ?: ""
     }
 
     fun loadBondedDevices() {
@@ -187,7 +191,6 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
         val drain = -slope.toFloat().coerceAtLeast(0f)
         _drainRate.value = if (drain.isFinite()) drain else 0f
 
-        // Simple average over last points
         val diffs = parsed.zipWithNext { a, b ->
             val hours = (b.first - a.first) / 3600000.0
             if (hours > 0) (a.second - b.second) / hours else 0.0
@@ -199,7 +202,7 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
 
     private fun updateRemaining() {
         val bat = _batteryLevel.value
-        val drain = _drainRate.value
+        val drain = if (_drainRate.value > 0.05f) _drainRate.value else _avgDrain.value
         _remainingHours.value = if (bat > 0 && drain > 0.05f) bat / drain else null
         if (bat >= 0) {
             val ancHours = bat / 100f * 40f
@@ -311,6 +314,12 @@ class HeadphonesViewModel(private val context: Context) : ViewModel() {
             val connectedViaProxy = headsetProxy?.getConnectionState(device) == BluetoothProfile.STATE_CONNECTED
             val connected = device != null && (connectedViaProxy || isDeviceConnected(device))
             _isConnected.value = connected
+
+            if (connected) {
+                val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+                _lastSeen.value = now
+                prefs.edit().putString("last_seen", now).apply()
+            }
 
             var battery = lastHfBattery
             var source = if (battery >= 0) "HF indicator" else "onbekend"

@@ -11,8 +11,8 @@ android {
         applicationId = "com.philips.tah6519companion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.8.0"
+        versionCode = 17
+        versionName = "3.0.0"
     }
 
     buildTypes {
