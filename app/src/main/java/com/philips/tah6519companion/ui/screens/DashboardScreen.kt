@@ -47,6 +47,7 @@ fun DashboardScreen(navController: NavController) {
     val remaining by vm.remainingHours.collectAsState()
     val officialRemaining by vm.officialRemaining.collectAsState()
     val source by vm.batterySource.collectAsState()
+    val lastSeen by vm.lastSeen.collectAsState()
 
     LaunchedEffect(Unit) { vm.refresh() }
 
@@ -88,6 +89,7 @@ fun DashboardScreen(navController: NavController) {
                 Spacer(Modifier.height(8.dp))
                 Text("Apparaat: ${device?.name ?: "Niet gevonden"}")
                 if (address.isNotEmpty()) Text("MAC: $address", style = MaterialTheme.typography.bodySmall)
+                if (lastSeen.isNotEmpty()) Text("Laatst gezien: $lastSeen", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val icon = if (battery in 0..15) Icons.Default.BatteryAlert else Icons.Default.BatteryFull
@@ -104,14 +106,14 @@ fun DashboardScreen(navController: NavController) {
                 Text("Bron: $source", style = MaterialTheme.typography.bodySmall)
                 if (drainRate > 0) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Geschat verbruik: ~${String.format("%.1f", drainRate)}%/uur", style = MaterialTheme.typography.bodySmall)
+                    Text("Geschat verbruik (regressie): ~${String.format("%.1f", drainRate)}%/uur", style = MaterialTheme.typography.bodySmall)
                 }
                 if (avgDrain > 0) {
                     Text("Gem. verbruik (punten): ~${String.format("%.1f", avgDrain)}%/uur", style = MaterialTheme.typography.bodySmall)
                 }
                 remaining?.let { hrs ->
                     Spacer(Modifier.height(4.dp))
-                    Text("Geschatte resterende tijd (gebruik): ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
+                    Text("Geschatte resterende tijd: ~${String.format("%.1f", hrs)} uur", style = MaterialTheme.typography.bodySmall)
                 }
                 officialRemaining?.let { off ->
                     Spacer(Modifier.height(4.dp))
