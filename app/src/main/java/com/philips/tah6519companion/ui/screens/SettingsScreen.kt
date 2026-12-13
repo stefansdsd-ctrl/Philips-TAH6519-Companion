@@ -89,6 +89,6 @@ fun SettingsScreen() {
         Spacer(Modifier.height(24.dp))
         Text("EQ-instellingen worden direct toegepast en bewaard.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Text("Versie 2.9.0", style = MaterialTheme.typography.bodySmall)
+        Text("Versie 3.0.0", style = MaterialTheme.typography.bodySmall)
     }
 }
