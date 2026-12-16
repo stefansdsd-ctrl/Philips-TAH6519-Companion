@@ -124,6 +124,7 @@ fun MediaScreen() {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                // Main transport
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
                         Icon(Icons.Default.SkipPrevious, contentDescription = "Vorige")
@@ -157,7 +158,22 @@ fun MediaScreen() {
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                // Seek ±15s
+                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_REWIND) }) {
+                        Icon(Icons.Default.Replay10, contentDescription = "-15s")
+                    }
+                    TextButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_REWIND) }) {
+                        Text("-15s")
+                    }
+                    TextButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) }) {
+                        Text("+15s")
+                    }
+                    IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) }) {
+                        Icon(Icons.Default.Forward10, contentDescription = "+15s")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Text("Volume: ${(volume * 100).toInt()}%")
                 Slider(
                     value = volume,
