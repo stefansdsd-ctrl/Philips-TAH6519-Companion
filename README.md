@@ -2,20 +2,19 @@
 
 Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 
-## Features
-- Live connection status & battery monitoring (reflection + HF indicators, prefers HF)
-- Device MAC address display + preferred device MAC support
-- Battery history + chart + improved drain rate (linear regression) + remaining time estimate
-- Official playtime estimate: ~40h ANC / ~80h without
-- Battery source indicator + tips + CSV export
-- Persistent status notification + configurable low battery alert
-- Auto-refresh on Bluetooth events + periodic (15s, toggleable)
-- **Now Playing via Notification Listener** (Spotify, YouTube Music, etc.)
+## Features (v3.0.0)
+- **Dashboard**: live connection status, battery %, source (HFP / reflection), remaining time estimate
+- Battery history chart + linear-regression drain rate
+- CSV export of battery history (clipboard)
+- Preferred device MAC + bonded device list
+- Auto-refresh every 15s (toggleable) + Bluetooth event refresh
+- Low-battery alert threshold (settings)
+- **Now Playing** via Notification Listener (Spotify, YouTube Music, …)
 - Media controls: play/pause/next/prev, volume, mute
+- **Seek ±15s** (rewind / fast-forward)
 - System equalizer + BassBoost + Virtualizer + LoudnessEnhancer
-- EQ 5-band with frequency labels (60Hz-14kHz) + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass)
-- **Custom EQ presets**: save and load your own 5-band settings
-- Settings: alert threshold, auto-refresh, preferred device
+- 5-band EQ with frequency labels + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass)
+- Custom EQ presets: save and load
 - Dutch UI, Material 3, R8 minify
 
 ## Setup Notification Listener
@@ -30,4 +29,4 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 
 Built with Kotlin + Jetpack Compose.
 
-Version 2.9.0: Custom EQ presets opslaan/laden.
+Version 3.0.0: Full dashboard, battery history + CSV, media seek ±15s.
