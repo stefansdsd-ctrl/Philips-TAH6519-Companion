@@ -199,6 +199,10 @@ fun EqualizerScreen() {
     var virt: Virtualizer? by remember { mutableStateOf(null) }
     var loudEnh: LoudnessEnhancer? by remember { mutableStateOf(null) }
 
+    var customPresets by remember { mutableStateOf(loadCustomPresets(prefs)) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var presetName by remember { mutableStateOf("") }
+
     LaunchedEffect(Unit) {
         for (i in 0 until 5) {
             bands[i] = prefs.getFloat("band_$i", 0f)
@@ -237,6 +241,14 @@ fun EqualizerScreen() {
         updateEffects()
     }
 
+    fun saveCustomPreset(name: String) {
+        if (name.isBlank()) return
+        val key = "custom_$name"
+        val values = bands.joinToString(",") { it.toString() }
+        prefs.edit().putString(key, values).apply()
+        customPresets = loadCustomPresets(prefs)
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ) {
@@ -267,6 +279,24 @@ fun EqualizerScreen() {
         Spacer(Modifier.height(4.dp))
         Button(onClick = { applyPreset(listOf(9f, 7f, 3f, 0f, -2f)) }, modifier = Modifier.fillMaxWidth()) { Text("Dynamic Bass", style = MaterialTheme.typography.labelSmall) }
 
+        if (customPresets.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Custom presets", style = MaterialTheme.typography.titleSmall)
+            customPresets.forEach { (name, values) ->
+                OutlinedButton(
+                    onClick = { applyPreset(values) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                ) {
+                    Text(name, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { showSaveDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Huidige EQ opslaan als preset")
+        }
+
         Spacer(Modifier.height(16.dp))
         Text("Bass Boost: ${bass.toInt()}")
         Slider(value = bass, onValueChange = { bass = it; updateEffects() }, valueRange = 0f..1000f)
@@ -295,6 +325,43 @@ fun EqualizerScreen() {
         Text("Effecten worden direct toegepast op audio-sessie.", style = MaterialTheme.typography.bodySmall)
         Text("Tip: Dynamic Bass in officiële Philips-app voor lage volumes.", style = MaterialTheme.typography.bodySmall)
     }
+
+    if (showSaveDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text("Preset opslaan") },
+            text = {
+                TextField(
+                    value = presetName,
+                    onValueChange = { presetName = it },
+                    label = { Text("Naam") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    saveCustomPreset(presetName)
+                    showSaveDialog = false
+                    presetName = ""
+                }) { Text("Opslaan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) { Text("Annuleer") }
+            }
+        )
+    }
+}
+
+private fun loadCustomPresets(prefs: android.content.SharedPreferences): Map<String, List<Float>> {
+    return prefs.all
+        .filterKeys { it.startsWith("custom_") }
+        .mapNotNull { (key, value) ->
+            val name = key.removePrefix("custom_")
+            val str = value as? String ?: return@mapNotNull null
+            val values = str.split(",").mapNotNull { it.toFloatOrNull() }
+            if (values.size == 5) name to values else null
+        }
+        .toMap()
 }
 
 private fun applyEffects(
