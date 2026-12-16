@@ -14,6 +14,7 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 - Media controls: play/pause/next/prev, volume, mute
 - System equalizer + BassBoost + Virtualizer + LoudnessEnhancer
 - EQ 5-band with frequency labels (60Hz-14kHz) + presets (Flat, Bass, Vocal, Treble, Pop, Rock, Dynamic Bass)
+- **Custom EQ presets**: save and load your own 5-band settings
 - Settings: alert threshold, auto-refresh, preferred device
 - Dutch UI, Material 3, R8 minify
 
@@ -29,4 +30,4 @@ Modern Android companion app for Philips TAH6519 over-ear ANC headphones.
 
 Built with Kotlin + Jetpack Compose.
 
-Version 2.8.0: Verbeterde batterij drain rate berekening + EQ frequentielabels.
+Version 2.9.0: Custom EQ presets opslaan/laden.
